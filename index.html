@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Offsite Medical Visit</title>
+  <style>
+    :root{font-family:-apple-system,system-ui,Segoe UI,Roboto,Helvetica,Arial,sans-serif}
+    body{margin:16px;max-width:820px}
+    h1{margin:0 0 12px;font-size:20px}
+    .card{border:1px solid #ddd;border-radius:10px;padding:14px}
+    label{display:block;font-weight:600;margin-top:10px}
+    input,textarea{width:100%;padding:10px;margin-top:6px;border:1px solid #ccc;border-radius:8px;font-size:16px}
+    textarea{min-height:100px}
+    .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+    button{border:1px solid #ccc;background:#f7f7f7;border-radius:10px;padding:10px 14px;font-size:16px}
+    button:active{transform:translateY(1px)}
+  </style>
+</head>
+<body>
+  <h1>Offsite Medical Visit</h1>
+  <div class="card">
+    <form id="form">
+      <label>ID <input id="id" placeholder="MV-YYYY-####"></label>
+      <div class="row">
+        <label>Date* <input id="date" type="date" required></label>
+        <label>Time* <input id="time" type="time" required></label>
+      </div>
+      <label>Location (Site / Area)* <input id="location" required></label>
+      <label>Supervisor (HSE)* <input id="supervisor" required></label>
+      <label>Craft* <input id="craft" required></label>
+      <label>Facility (Clinic / Hospital)* <input id="facility" required></label>
+      <label>Notes <textarea id="notes" placeholder="Details, treatment, transport, follow-up…"></textarea></label>
+
+      <div class="actions">
+        <button type="button" id="sendBtn">Send</button>
+        <button type="button" id="clearBtn">Clear</button>
+      </div>
+    </form>
+  </div>
+
+  <script>
+    const $ = id => document.getElementById(id);
+    const form = $('form');
+
+    function setNow(){
+      const n = new Date();
+      $('date').valueAsDate = n;
+      $('time').value = n.toTimeString().slice(0,5);
+    }
+    function makeId(){
+      const y = new Date().getFullYear();
+      const r = Math.floor(1000 + Math.random()*9000);
+      return `MV-${y}-${r}`;
+    }
+    function requireFields(){
+      for (const id of ['date','time','location','supervisor','craft','facility']){
+        const el = $(id);
+        if(!el.value.trim()){ el.focus(); alert('Fill required fields.'); return false; }
+      }
+      return true;
+    }
+    function buildText(){
+      const v = id => ($(id).value || '').trim();
+      return `Offsite Medical Visit
+ID: ${v('id')}
+Date: ${v('date')}
+Time: ${v('time')}
+Location: ${v('location')}
+Supervisor: ${v('supervisor')}
+Craft: ${v('craft')}
+Facility: ${v('facility')}
+Notes: ${v('notes') || '-'}`;
+    }
+    function newEntry(){
+      form.reset();
+      setNow();
+      $('id').value = makeId(); // prefill but editable
+    }
+
+    $('sendBtn').onclick = async () => {
+      if (!requireFields()) return;
+      const title = $('id').value || 'Offsite Medical Visit';
+      const text = buildText();
+
+      if (navigator.share) {
+        try { await navigator.share({ title, text }); }
+        catch(e) {/* user canceled */}
+      } else {
+        const mailto = `mailto:?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(text)}`;
+        window.location.href = mailto;
+      }
+      // Clear for next use regardless
+      setTimeout(newEntry, 500);
+    };
+
+    $('clearBtn').onclick = newEntry;
+
+    // init
+    newEntry();
+  </script>
+</body>
+</html>
